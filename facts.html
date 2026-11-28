@@ -1,0 +1,199 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Fact Triangle Practice</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Patrick+Hand&family=Nunito:wght@600;700;800&display=swap">
+<style>
+/* Layout: one fact triangle (sum on top, two parts below) with one empty circle, three answer buttons under it, then the four facts of the family after a right answer. Family chips and presets sit at the bottom. */
+:root{
+  --bg:#f3f6f4; --panel:#ffffff; --fg:#1f2a37; --muted:#5f6b78;
+  --tri:#1f7a63; --blank:#d96a2b; --accent:#e0a21f; --accent-fg:#1f2a37;
+  --good:#d9f2e4; --good-fg:#0f4a2e; --warn:#fbe6d6; --warn-fg:#6a3210; --line:#c9d3cd;
+  --font-display:"Patrick Hand","Comic Sans MS",system-ui,sans-serif;
+  --font-body:"Nunito","Trebuchet MS",system-ui,sans-serif;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:#13201c; --panel:#1c2d28; --fg:#eaf4ef; --muted:#9db3aa;
+  --tri:#5fd1b0; --blank:#ff9b5e; --accent:#f0b840; --accent-fg:#13201c;
+  --good:#1d4a37; --good-fg:#d5f5e5; --warn:#5a3519; --warn-fg:#ffe2cc; --line:#37524a; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#13201c; --panel:#1c2d28; --fg:#eaf4ef; --muted:#9db3aa;
+  --tri:#5fd1b0; --blank:#ff9b5e; --accent:#f0b840; --accent-fg:#13201c;
+  --good:#1d4a37; --good-fg:#d5f5e5; --warn:#5a3519; --warn-fg:#ffe2cc; --line:#37524a; color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font-family:var(--font-body);font-size:17px;
+  padding-block:18px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:520px;margin:0 auto;display:flex;flex-direction:column;gap:14px}
+h1{font-family:var(--font-display);font-weight:400;font-size:clamp(30px,7vw,40px);margin:0;color:var(--tri);text-align:center}
+.count{margin:0;text-align:center;color:var(--muted);font-weight:700}
+.tri{background:var(--panel);border-radius:16px;padding:8px}
+svg{display:block;width:100%;height:auto;max-height:46vh}
+.poly{fill:none;stroke:var(--tri);stroke-width:5;stroke-linejoin:round}
+.node{fill:var(--panel);stroke:var(--tri);stroke-width:4}
+.node.blank{stroke:var(--blank);stroke-dasharray:7 6}
+.num{font-family:var(--font-display);font-size:46px;fill:var(--fg);text-anchor:middle;dominant-baseline:central;font-variant-numeric:tabular-nums}
+.num.q{fill:var(--blank)}
+.num.filled{fill:var(--good-fg)}
+.node.filled{fill:var(--good);stroke:var(--tri)}
+.say{margin:0;text-align:center;color:var(--muted);font-weight:700}
+.choices{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+.choice{font-family:var(--font-display);font-size:44px;min-height:84px;border:0;border-radius:16px;background:var(--accent);color:var(--accent-fg);cursor:pointer;font-variant-numeric:tabular-nums}
+.choice:disabled{opacity:.45;cursor:default}
+button:focus-visible{outline:3px solid var(--blank);outline-offset:3px}
+@media (prefers-reduced-motion:no-preference){
+  .choice.shake{animation:shake .35s}
+  @keyframes shake{25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
+}
+.msg{min-height:3em;border-radius:12px;padding:10px 14px;font-weight:800;background:var(--panel);display:flex;align-items:center;justify-content:center;text-align:center}
+.msg.good{background:var(--good);color:var(--good-fg)}
+.msg.warn{background:var(--warn);color:var(--warn-fg)}
+.facts{display:grid;grid-template-columns:1fr 1fr;gap:8px;font-family:var(--font-display);font-size:28px;text-align:center;font-variant-numeric:tabular-nums}
+.facts div{background:var(--panel);border-radius:12px;padding:8px 6px}
+.next{font:inherit;font-weight:800;font-size:20px;min-height:52px;border:0;border-radius:999px;background:var(--tri);color:var(--bg);padding:0 28px;cursor:pointer;align-self:center}
+.setup{border-top:2px solid var(--line);padding-top:14px;display:flex;flex-direction:column;gap:10px}
+.setup h2{margin:0;font-size:16px;color:var(--muted);letter-spacing:.04em;text-transform:uppercase}
+.row{display:flex;flex-wrap:wrap;gap:8px}
+.chip{font:inherit;font-weight:800;min-height:44px;padding:0 14px;border-radius:999px;border:2px solid var(--tri);background:transparent;color:var(--fg);cursor:pointer;font-variant-numeric:tabular-nums}
+.chip[aria-pressed="true"]{background:var(--tri);color:var(--bg)}
+.preset{border-color:var(--blank)}
+</style>
+</head>
+<body>
+
+<main class="wrap">
+  <h1>Fact Triangle Practice</h1>
+  <p class="count" id="count"></p>
+  <div class="tri" id="triBox"><svg viewBox="0 0 300 260" role="img" aria-label="Fact triangle with one empty circle" id="svg"></svg></div>
+  <p class="say" id="say">Say the fact out loud first, then tap the missing number.</p>
+  <div class="choices" id="choices" role="group" aria-label="Answer choices"></div>
+  <div class="msg" id="msg" role="status" aria-live="polite"></div>
+  <div class="facts" id="facts" hidden></div>
+  <button class="next" id="next" type="button" hidden>Next triangle</button>
+
+  <section class="setup" aria-label="Choose fact families">
+    <h2>Fact families</h2>
+    <div class="row" id="presets"></div>
+    <div class="row" id="chips" role="group" aria-label="Fact families to practice"></div>
+  </section>
+</main>
+
+<script>
+(function(){
+  var FAMS=[[2,9,11],[3,8,11],[4,7,11],[5,6,11],[3,9,12],[4,8,12],[5,7,12],[4,9,13],[5,8,13],[6,7,13],[5,9,14],[6,8,14],[6,9,15],[7,8,15],[7,9,16],[8,9,17]];
+  var PRESETS=[{key:'15s',label:'15s (6-9, 7-8)',ids:['6-9-15','7-8-15']},{key:'11s',label:'11s (4-7, 5-6)',ids:['4-7-11','5-6-11']}];
+  var ROUND=10;
+  var selected={'6-9-15':1,'7-8-15':1};
+  var queue=[],idx=0,firstTry=0,answered=false,missedThis=false,cur=null;
+  var NS='http://www.w3.org/2000/svg';
+  function $(id){return document.getElementById(id)}
+  function id(f){return f[0]+'-'+f[1]+'-'+f[2]}
+  function shuffle(a){for(var i=a.length-1;i>0;i--){var j=Math.floor(Math.random()*(i+1));var t=a[i];a[i]=a[j];a[j]=t}return a}
+  function selFams(){return FAMS.filter(function(f){return selected[id(f)]})}
+
+  function build(){
+    var fams=selFams(),q=[],pool=[],last=null;
+    while(q.length<ROUND){
+      if(!pool.length)pool=shuffle(fams.slice());
+      var f=pool.pop();
+      if(fams.length>1&&last&&id(f)===last&&pool.length){var g=pool.pop();pool.push(f);f=g}
+      last=id(f);
+      q.push({fam:f,missing:Math.floor(Math.random()*3),swap:Math.random()<.5});
+    }
+    return q;
+  }
+  function start(){
+    queue=build();idx=0;firstTry=0;show();
+  }
+  function el(n,a){var e=document.createElementNS(NS,n);for(var k in a)e.setAttribute(k,a[k]);return e}
+  function node(svg,cx,cy,text,state){
+    svg.appendChild(el('circle',{cx:cx,cy:cy,r:40,class:'node'+(state?' '+state:'')}));
+    var t=el('text',{x:cx,y:cy+2,class:'num'+(state==='blank'?' q':state==='filled'?' filled':'')});
+    t.textContent=text;svg.appendChild(t);
+  }
+  function draw(filled){
+    var svg=$('svg');svg.innerHTML='';
+    svg.appendChild(el('polygon',{points:'150,14 16,242 284,242',class:'poly'}));
+    var a=cur.fam[0],b=cur.fam[1],s=cur.fam[2];
+    var L=cur.swap?b:a,R=cur.swap?a:b;
+    var vals=[s,L,R],pos=[[150,84],[72,196],[228,196]];
+    for(var i=0;i<3;i++){
+      var blank=i===cur.missing;
+      node(svg,pos[i][0],pos[i][1],blank&&!filled?'?':vals[i],blank?(filled?'filled':'blank'):'');
+    }
+  }
+  function answerValue(){var a=cur.fam[0],b=cur.fam[1],s=cur.fam[2];var L=cur.swap?b:a,R=cur.swap?a:b;return [s,L,R][cur.missing]}
+  function setMsg(t,c){var m=$('msg');m.textContent=t;m.className='msg'+(c?' '+c:'')}
+  function show(){
+    if(idx>=ROUND){done();return}
+    cur=queue[idx];answered=false;missedThis=false;
+    $('count').textContent='Triangle '+(idx+1)+' of '+ROUND;
+    $('say').hidden=false;$('facts').hidden=true;$('next').hidden=true;
+    draw(false);
+    var ans=answerValue(),cand=[ans-2,ans-1,ans+1,ans+2],ch=[ans],opts=shuffle(cand.filter(function(n){return n>0&&n<=20}));
+    while(ch.length<3&&opts.length){var n=opts.pop();if(ch.indexOf(n)<0)ch.push(n)}
+    shuffle(ch);
+    var box=$('choices');box.innerHTML='';
+    ch.forEach(function(n){
+      var b=document.createElement('button');b.type='button';b.className='choice';b.textContent=n;b.setAttribute('aria-label','Answer '+n);
+      b.addEventListener('click',function(){pick(n,b)});box.appendChild(b);
+    });
+    setMsg('Which number goes in the empty circle?');
+  }
+  function pick(n,btn){
+    if(answered)return;
+    if(n!==answerValue()){
+      missedThis=true;btn.classList.add('shake');setTimeout(function(){btn.classList.remove('shake')},400);
+      setMsg('Try again. Think it through out loud.','warn');return;
+    }
+    answered=true;if(!missedThis)firstTry++;
+    draw(true);
+    Array.prototype.forEach.call($('choices').children,function(b){b.disabled=true});
+    var a=cur.fam[0],b2=cur.fam[1],s=cur.fam[2];
+    $('facts').innerHTML='<div>'+a+' + '+b2+' = '+s+'</div><div>'+b2+' + '+a+' = '+s+'</div><div>'+s+' &minus; '+a+' = '+b2+'</div><div>'+s+' &minus; '+b2+' = '+a+'</div>';
+    $('facts').hidden=false;$('say').hidden=true;
+    setMsg('Yes! Say all four facts out loud.','good');
+    $('next').textContent=idx===ROUND-1?'Finish':'Next triangle';$('next').hidden=false;
+  }
+  function done(){
+    $('count').textContent='All '+ROUND+' triangles done';
+    $('svg').innerHTML='';$('facts').hidden=true;$('choices').innerHTML='';$('say').hidden=true;
+    setMsg('First try: '+firstTry+' of '+ROUND+'. Tap the button for a new round.','good');
+    $('next').textContent='New round';$('next').hidden=false;$('next').dataset.mode='again';
+  }
+  $('next').addEventListener('click',function(){
+    if(this.dataset.mode==='again'){this.dataset.mode='';start();return}
+    idx++;show();
+  });
+
+  function renderChips(){
+    var box=$('chips');box.innerHTML='';
+    FAMS.forEach(function(f){
+      var b=document.createElement('button');b.type='button';b.className='chip';b.textContent=id(f);
+      b.setAttribute('aria-pressed',selected[id(f)]?'true':'false');
+      b.addEventListener('click',function(){
+        var k=id(f);
+        if(selected[k]){if(selFams().length>1)delete selected[k]}else selected[k]=1;
+        renderChips();start();
+      });
+      box.appendChild(b);
+    });
+  }
+  function setPreset(p){
+    selected={};p.ids.forEach(function(k){selected[k]=1});
+    try{location.hash=p.key}catch(e){}
+    renderChips();start();
+  }
+  PRESETS.forEach(function(p){
+    var b=document.createElement('button');b.type='button';b.className='chip preset';b.textContent=p.label;
+    b.addEventListener('click',function(){setPreset(p)});$('presets').appendChild(b);
+  });
+  var h='';try{h=location.hash.replace('#','')}catch(e){}
+  PRESETS.forEach(function(p){if(p.key===h)selected=(function(){var o={};p.ids.forEach(function(k){o[k]=1});return o})()});
+  renderChips();start();
+})();
+</script>
+
+</body>
+</html>
