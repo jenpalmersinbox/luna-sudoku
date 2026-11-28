@@ -1,0 +1,259 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Mini Sudoku</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nunito:wght@600;800&display=swap">
+<style>
+/* Layout: one centered 6x6 board, number pad under it. Boxes are 2 rows by 3 columns. */
+:root {
+  --bg: #f3f7fb;
+  --panel: #ffffff;
+  --ink: #1f2c44;
+  --muted: #5d6b82;
+  --line: #b8c4d6;
+  --box-line: #1f2c44;
+  --box-alt: #eaf1f9;
+  --given: #1f2c44;
+  --mine: #1d6fb8;
+  --sel: #ffe9a8;
+  --same: #cfe6fb;
+  --bad: #f9d3d3;
+  --bad-ink: #a12a2a;
+  --good: #d4efd9;
+  --good-ink: #1f6b36;
+  --btn: #1d6fb8;
+  --btn-ink: #ffffff;
+  --btn-soft: #e3edf8;
+  --font: "Nunito", "Segoe UI", system-ui, sans-serif;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #111826; --panel: #182235; --ink: #e8eef9; --muted: #9fb0c9;
+    --line: #3b4a63; --box-line: #c9d6ea; --box-alt: #1d2a40; --given: #e8eef9;
+    --mine: #7cc0ff; --sel: #5a4a14; --same: #23415f; --bad: #5a2626; --bad-ink: #ffb4b4;
+    --good: #1f4a2c; --good-ink: #a8e6b8; --btn: #5aa9ee; --btn-ink: #0d1626; --btn-soft: #24334d;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #111826; --panel: #182235; --ink: #e8eef9; --muted: #9fb0c9;
+  --line: #3b4a63; --box-line: #c9d6ea; --box-alt: #1d2a40; --given: #e8eef9;
+  --mine: #7cc0ff; --sel: #5a4a14; --same: #23415f; --bad: #5a2626; --bad-ink: #ffb4b4;
+  --good: #1f4a2c; --good-ink: #a8e6b8; --btn: #5aa9ee; --btn-ink: #0d1626; --btn-soft: #24334d;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+body {
+  background: var(--bg); color: var(--ink); font-family: var(--font); font-size: 16px;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+  padding-block: 20px 28px;
+}
+.wrap { max-width: 480px; margin: 0 auto; display: flex; flex-direction: column; gap: 14px; }
+header { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+h1 { font-size: 1.6rem; font-weight: 800; margin: 0; letter-spacing: -0.01em; }
+.sub { color: var(--muted); font-weight: 600; font-size: 0.95rem; }
+.board {
+  --n: 6; width: 100%; aspect-ratio: 1; background: var(--panel);
+  border: 3px solid var(--box-line); border-radius: 6px; display: grid;
+  grid-template-columns: repeat(6, 1fr); grid-template-rows: repeat(6, 1fr); overflow: hidden;
+}
+.cell {
+  font: 800 clamp(1.5rem, 8vw, 2.4rem)/1 var(--font); color: var(--mine); background: var(--panel);
+  border: 0; border-right: 1px solid var(--line); border-bottom: 1px solid var(--line);
+  padding: 0; cursor: pointer; display: flex; align-items: center; justify-content: center;
+  min-width: 0; min-height: 0; font-variant-numeric: tabular-nums;
+}
+.cell.alt { background: var(--box-alt); }
+.cell.given { color: var(--given); cursor: default; }
+.cell.col-edge { border-right: 3px solid var(--box-line); }
+.cell.row-edge { border-bottom: 3px solid var(--box-line); }
+.cell:nth-child(6n) { border-right: 0; }
+.cell:nth-child(n+31) { border-bottom: 0; }
+.cell.same { background: var(--same); }
+.cell.sel { background: var(--sel); }
+.cell.bad { background: var(--bad); color: var(--bad-ink); }
+.cell:focus-visible { outline: 3px solid var(--btn); outline-offset: -3px; }
+.pad { display: grid; grid-template-columns: repeat(7, 1fr); gap: 8px; }
+.pad button, .row button, .puz button {
+  font: 800 1.15rem/1 var(--font); border: 0; border-radius: 10px; min-height: 52px; cursor: pointer;
+  background: var(--btn-soft); color: var(--ink);
+}
+.pad button.num { background: var(--btn); color: var(--btn-ink); font-size: 1.5rem; }
+.pad button:disabled { opacity: 0.35; cursor: default; }
+.pad button:focus-visible, .row button:focus-visible, .puz button:focus-visible { outline: 3px solid var(--btn); outline-offset: 2px; }
+.row { display: flex; gap: 8px; flex-wrap: wrap; }
+.row button { flex: 1 1 0; min-width: 100px; font-size: 1rem; }
+.puz { display: flex; gap: 8px; align-items: center; }
+.puz button { flex: 1; min-height: 44px; font-size: 0.95rem; }
+.puz button[aria-pressed="true"] { background: var(--btn); color: var(--btn-ink); }
+.msg { min-height: 3.1em; border-radius: 10px; padding: 10px 14px; font-weight: 800; background: var(--btn-soft); color: var(--ink); display: flex; align-items: center; }
+.msg.good { background: var(--good); color: var(--good-ink); }
+.msg.warn { background: var(--bad); color: var(--bad-ink); }
+.how { color: var(--muted); font-weight: 600; font-size: 0.92rem; line-height: 1.5; margin: 0; }
+@media (prefers-reduced-motion: no-preference) {
+  .msg.good { animation: pop 0.4s ease-out; }
+  @keyframes pop { from { transform: scale(0.97); } to { transform: scale(1); } }
+}
+</style>
+
+<div class="wrap">
+  <header>
+    <h1>Mini Sudoku</h1>
+    <span class="sub" id="status">Puzzle 1 of 4</span>
+  </header>
+  <div class="puz" id="puzRow" role="group" aria-label="Choose a puzzle"></div>
+  <div class="board" id="board" role="group" aria-label="Sudoku board, 6 by 6"></div>
+  <div class="pad" id="pad" role="group" aria-label="Number pad"></div>
+  <div class="row">
+    <button id="hint" type="button">Hint</button>
+    <button id="check" type="button">Check</button>
+    <button id="reset" type="button">Start over</button>
+  </div>
+  <div class="msg" id="msg" role="status" aria-live="polite">Tap a square, then tap a number.</div>
+  <p class="how">Each row, each column, and each box of 6 squares (2 tall, 3 wide) needs the numbers 1 to 6, with no repeats.</p>
+</div>
+
+<script>
+const PUZZLES = [
+  {p:"204013001426640000510642406005100264", s:"264513351426642351513642426135135264"},
+  {p:"036014024635641023050006310402400300", s:"536214124635641523253146315462462351"},
+  {p:"500004003105025016104203236040451630", s:"512364643125325416164253236541451632"},
+  {p:"006035400216061042340051635004100063", s:"216435453216561342342651635124124563"}
+];
+const boardEl = document.getElementById('board');
+const padEl = document.getElementById('pad');
+const msgEl = document.getElementById('msg');
+const statusEl = document.getElementById('status');
+const puzRow = document.getElementById('puzRow');
+let cur = 0, vals = [], given = [], sel = -1, showBad = false, cells = [];
+
+function boxOf(i){ const r = Math.floor(i/6), c = i%6; return Math.floor(r/2)*2 + Math.floor(c/3); }
+
+function build(){
+  boardEl.innerHTML = '';
+  cells = [];
+  for(let i=0;i<36;i++){
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'cell';
+    b.dataset.i = i;
+    const r = Math.floor(i/6), c = i%6;
+    if(boxOf(i)%2 === (Math.floor(r/2)%2 === 0 ? 1 : 0)) b.classList.add('alt');
+    if(c%3 === 2 && c !== 5) b.classList.add('col-edge');
+    if(r%2 === 1 && r !== 5) b.classList.add('row-edge');
+    b.addEventListener('click', () => select(i));
+    boardEl.appendChild(b);
+    cells.push(b);
+  }
+  padEl.innerHTML = '';
+  for(let n=1;n<=6;n++){
+    const b = document.createElement('button');
+    b.type = 'button'; b.className = 'num'; b.textContent = n;
+    b.setAttribute('aria-label','Place '+n);
+    b.addEventListener('click', () => place(n));
+    padEl.appendChild(b);
+  }
+  const e = document.createElement('button');
+  e.type = 'button'; e.textContent = 'Erase'; e.setAttribute('aria-label','Erase square');
+  e.addEventListener('click', () => place(0));
+  padEl.appendChild(e);
+  puzRow.innerHTML = '';
+  PUZZLES.forEach((_,k) => {
+    const b = document.createElement('button');
+    b.type = 'button'; b.textContent = 'Puzzle ' + (k+1);
+    b.addEventListener('click', () => load(k));
+    puzRow.appendChild(b);
+  });
+}
+
+function load(k){
+  cur = k;
+  const p = PUZZLES[k].p;
+  vals = p.split('').map(Number);
+  given = vals.map(v => v !== 0);
+  sel = -1; showBad = false;
+  setMsg('Tap a square, then tap a number.');
+  render();
+}
+
+function setMsg(t, cls){ msgEl.textContent = t; msgEl.className = 'msg' + (cls ? ' ' + cls : ''); }
+
+function select(i){
+  sel = i;
+  render();
+}
+
+function place(n){
+  if(sel < 0){ setMsg('Tap a square first.'); return; }
+  if(given[sel]){ setMsg('That number is part of the puzzle. Pick an empty square.'); return; }
+  vals[sel] = n;
+  showBad = false;
+  render();
+  if(isSolved()){ setMsg('You solved it! Every row, column, and box has 1 to 6.', 'good'); }
+  else { setMsg(n ? 'Nice. Keep going.' : 'Erased.'); }
+}
+
+function isSolved(){ const s = PUZZLES[cur].s; return vals.every((v,i) => String(v) === s[i]); }
+
+function render(){
+  const s = PUZZLES[cur].s;
+  const selVal = sel >= 0 ? vals[sel] : 0;
+  cells.forEach((b,i) => {
+    const v = vals[i];
+    b.textContent = v ? v : '';
+    b.classList.toggle('given', given[i]);
+    b.classList.toggle('sel', i === sel);
+    b.classList.toggle('same', i !== sel && selVal !== 0 && v === selVal);
+    b.classList.toggle('bad', showBad && !given[i] && v !== 0 && String(v) !== s[i]);
+    const r = Math.floor(i/6)+1, c = i%6+1;
+    b.setAttribute('aria-label', 'Row '+r+', column '+c+', '+(v ? v : 'empty')+(given[i] ? ', given' : ''));
+  });
+  [...puzRow.children].forEach((b,k) => b.setAttribute('aria-pressed', k === cur ? 'true' : 'false'));
+  statusEl.textContent = 'Puzzle ' + (cur+1) + ' of ' + PUZZLES.length;
+}
+
+document.getElementById('check').addEventListener('click', () => {
+  const s = PUZZLES[cur].s;
+  const wrong = vals.filter((v,i) => !given[i] && v !== 0 && String(v) !== s[i]).length;
+  const empty = vals.filter(v => v === 0).length;
+  if(isSolved()){ setMsg('You solved it! Every row, column, and box has 1 to 6.', 'good'); return; }
+  showBad = true; render();
+  if(wrong){ setMsg((wrong === 1 ? '1 square needs' : wrong + ' squares need') + ' another look (shaded red). Try erasing and thinking about that row, column, and box.', 'warn'); }
+  else { setMsg('Everything so far is right. ' + empty + ' squares left.', 'good'); }
+});
+
+document.getElementById('hint').addEventListener('click', () => {
+  const s = PUZZLES[cur].s;
+  let i = sel;
+  if(i < 0 || given[i] || String(vals[i]) === s[i]){
+    const open = vals.map((v,k) => k).filter(k => !given[k] && String(vals[k]) !== s[k]);
+    if(!open.length){ setMsg('No hints needed. This puzzle is done!', 'good'); return; }
+    i = open[Math.floor(Math.random()*open.length)];
+  }
+  sel = i; vals[i] = Number(s[i]); showBad = false; render();
+  if(isSolved()) setMsg('You solved it with a little help. Try the next puzzle on your own!', 'good');
+  else setMsg('Here is one number to get you going.');
+});
+
+document.getElementById('reset').addEventListener('click', () => load(cur));
+
+document.addEventListener('keydown', (e) => {
+  if(e.key >= '1' && e.key <= '6'){ place(Number(e.key)); }
+  else if(e.key === 'Backspace' || e.key === 'Delete' || e.key === '0'){ place(0); }
+  else if(sel >= 0 && e.key.startsWith('Arrow')){
+    e.preventDefault();
+    const r = Math.floor(sel/6), c = sel%6;
+    const nr = Math.max(0, Math.min(5, r + (e.key === 'ArrowDown') - (e.key === 'ArrowUp')));
+    const nc = Math.max(0, Math.min(5, c + (e.key === 'ArrowRight') - (e.key === 'ArrowLeft')));
+    select(nr*6+nc); cells[nr*6+nc].focus();
+  }
+});
+
+build();
+load(0);
+</script>
+
+</html>
