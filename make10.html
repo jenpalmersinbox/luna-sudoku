@@ -1,0 +1,215 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Christmas Make 10</title>
+<style>
+:root {
+  --bg: #0f1b33;
+  --panel: #17284a;
+  --ink: #f4f7ff;
+  --muted: #b9c6e4;
+  --green: #1f8a4c;
+  --green-dark: #166a3a;
+  --red: #d63b3b;
+  --gold: #ffd35a;
+  --btn: #ffd35a;
+  --btn-ink: #1a2238;
+  --soft: #243a66;
+  --good: #1d5a3a;
+  --warn: #5a3b1d;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; }
+body {
+  background: var(--bg); color: var(--ink);
+  font-family: "Trebuchet MS", "Segoe UI", system-ui, sans-serif; font-size: 18px;
+  padding: 18px max(16px, env(safe-area-inset-right)) 28px max(16px, env(safe-area-inset-left));
+}
+.wrap { max-width: 520px; margin: 0 auto; display: flex; flex-direction: column; gap: 14px; }
+header { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; }
+h1 { font-size: 1.6rem; margin: 0; }
+.modes { display: flex; gap: 8px; }
+.modes button, .again {
+  font: inherit; font-weight: 700; border: 0; border-radius: 12px; min-height: 46px; padding: 0 16px;
+  background: var(--soft); color: var(--ink); cursor: pointer;
+}
+.modes button[aria-pressed="true"] { background: var(--btn); color: var(--btn-ink); }
+.modes button:focus-visible, .gift:focus-visible, .again:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
+.tree { background: var(--panel); border-radius: 16px; padding: 6px; }
+svg { display: block; width: 100%; height: auto; }
+.spot { fill: rgba(255,255,255,0.12); stroke: rgba(255,255,255,0.35); stroke-width: 2; stroke-dasharray: 4 4; }
+.orn { stroke: rgba(0,0,0,0.25); stroke-width: 2; }
+.lit .orn { filter: drop-shadow(0 0 6px #fff6c0); }
+.star { fill: #5a5a40; }
+.lit .star { fill: var(--gold); filter: drop-shadow(0 0 10px #ffe58a); }
+@media (prefers-reduced-motion: no-preference) {
+  .lit .orn { animation: twinkle 1.4s ease-in-out infinite alternate; }
+  .lit .orn:nth-child(odd) { animation-delay: 0.5s; }
+  @keyframes twinkle { from { opacity: 0.75; } to { opacity: 1; } }
+  .gift.shake { animation: shake 0.35s; }
+  @keyframes shake { 25% { transform: translateX(-6px); } 75% { transform: translateX(6px); } }
+}
+.question {
+  background: var(--panel); border-radius: 16px; padding: 14px; text-align: center;
+}
+.prompt { font-size: 2.6rem; font-weight: 800; letter-spacing: 0.02em; margin: 0; }
+.say { margin: 4px 0 0; color: var(--muted); font-size: 0.95rem; }
+.gifts { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+.gift {
+  font: inherit; font-size: 2.4rem; font-weight: 800; color: #fff; border: 0; border-radius: 14px;
+  min-height: 92px; cursor: pointer; position: relative; overflow: hidden;
+}
+.gift::before { content: ""; position: absolute; left: 0; right: 0; top: 50%; height: 14px; margin-top: -7px; background: rgba(255,255,255,0.35); }
+.gift::after { content: ""; position: absolute; top: 0; bottom: 0; left: 50%; width: 14px; margin-left: -7px; background: rgba(255,255,255,0.35); }
+.gift span { position: relative; z-index: 1; background: rgba(0,0,0,0.45); border-radius: 10px; padding: 2px 12px; }
+.gift:nth-child(1) { background: #c43030; }
+.gift:nth-child(2) { background: #2d7fd1; }
+.gift:nth-child(3) { background: #7a45b8; }
+.gift:disabled { opacity: 0.5; cursor: default; }
+.msg { min-height: 3em; border-radius: 12px; padding: 10px 14px; font-weight: 700; background: var(--soft); display: flex; align-items: center; justify-content: center; text-align: center; }
+.msg.good { background: var(--good); }
+.msg.warn { background: var(--warn); }
+.again { background: var(--btn); color: var(--btn-ink); align-self: center; display: none; }
+.count { text-align: center; color: var(--muted); font-size: 0.95rem; margin: 0; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>Christmas Make 10</h1>
+    <div class="modes" role="group" aria-label="Choose a game">
+      <button type="button" id="mTen" aria-pressed="true">Make 10</button>
+      <button type="button" id="mDbl" aria-pressed="false">Doubles</button>
+    </div>
+  </header>
+
+  <div class="tree" id="treeBox" aria-hidden="true">
+    <svg viewBox="0 0 300 300" role="img" aria-label="Christmas tree with ornaments">
+      <rect x="132" y="262" width="36" height="30" fill="#7a4a24"/>
+      <polygon points="150,26 70,120 230,120" fill="var(--green)"/>
+      <polygon points="150,70 52,176 248,176" fill="var(--green-dark)"/>
+      <polygon points="150,118 34,238 266,238" fill="var(--green)"/>
+      <polygon class="star" points="150,4 156,20 173,20 159,30 164,46 150,36 136,46 141,30 127,20 144,20"/>
+      <g id="spots"></g>
+      <g id="orns"></g>
+    </svg>
+  </div>
+  <p class="count" id="count">Ornaments: 0 of 10</p>
+
+  <div class="question">
+    <p class="prompt" id="prompt">7 + ? = 10</p>
+    <p class="say">Say it out loud first, then tap the gift.</p>
+  </div>
+  <div class="gifts" id="gifts" role="group" aria-label="Answer choices"></div>
+  <div class="msg" id="msg" role="status" aria-live="polite">Pick the gift that makes the sum.</div>
+  <button type="button" class="again" id="again">Play again</button>
+</div>
+
+<script>
+// Ornament spots on the tree (x, y in the 300 by 300 drawing).
+const SPOTS = [[150,95],[118,140],[182,140],[90,200],[150,185],[210,200],[70,228],[118,225],[182,225],[230,228]];
+const COLORS = ["#ff5252","#ffd35a","#5ab0ff","#ff8bd0","#9be564","#ff9d3c","#b58cff","#4fe3d0","#ff5252","#ffd35a"];
+const NS = "http://www.w3.org/2000/svg";
+const spotsG = document.getElementById("spots");
+const ornsG = document.getElementById("orns");
+const treeBox = document.getElementById("treeBox");
+const promptEl = document.getElementById("prompt");
+const giftsEl = document.getElementById("gifts");
+const msgEl = document.getElementById("msg");
+const countEl = document.getElementById("count");
+const againEl = document.getElementById("again");
+const mTen = document.getElementById("mTen");
+const mDbl = document.getElementById("mDbl");
+let mode = "ten", queue = [], round = 0, answer = 0;
+
+function el(name, attrs) {
+  const e = document.createElementNS(NS, name);
+  for (const k in attrs) e.setAttribute(k, attrs[k]);
+  return e;
+}
+function shuffle(a) {
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+}
+function setMsg(t, cls) { msgEl.textContent = t; msgEl.className = "msg" + (cls ? " " + cls : ""); }
+
+function start() {
+  spotsG.innerHTML = ""; ornsG.innerHTML = "";
+  treeBox.classList.remove("lit");
+  SPOTS.forEach(([x, y]) => spotsG.appendChild(el("circle", { cx: x, cy: y, r: 11, class: "spot" })));
+  const base = shuffle([1,2,3,4,5,6,7,8,9]);
+  queue = base.concat([base[0] === 5 ? 3 : 5]).slice(0, 10);
+  round = 0;
+  againEl.style.display = "none";
+  nextQuestion();
+}
+
+function nextQuestion() {
+  countEl.textContent = "Ornaments: " + round + " of 10";
+  const a = queue[round];
+  let choices;
+  if (mode === "ten") {
+    answer = 10 - a;
+    promptEl.textContent = a + " + ? = 10";
+    const pool = shuffle([1,2,3,4,5,6,7,8,9].filter(n => n !== answer));
+    choices = shuffle([answer, pool[0], pool[1]]);
+  } else {
+    answer = a + a;
+    promptEl.textContent = a + " + " + a + " = ?";
+    const pool = shuffle([a + a - 2, a + a + 2, a + a - 1, a + a + 1, a * a].filter(n => n > 0 && n !== answer && n <= 20));
+    const uniq = pool.filter((n, i) => pool.indexOf(n) === i);
+    choices = shuffle([answer, uniq[0], uniq[1]]);
+  }
+  giftsEl.innerHTML = "";
+  choices.forEach(n => {
+    const b = document.createElement("button");
+    b.type = "button"; b.className = "gift";
+    b.setAttribute("aria-label", "Gift " + n);
+    b.innerHTML = "<span>" + n + "</span>";
+    b.addEventListener("click", () => pick(n, b));
+    giftsEl.appendChild(b);
+  });
+  setMsg("Pick the gift that makes the sum.");
+}
+
+function pick(n, btn) {
+  if (n !== answer) {
+    btn.classList.add("shake");
+    setTimeout(() => btn.classList.remove("shake"), 400);
+    setMsg("Try again. Think it through out loud.", "warn");
+    return;
+  }
+  const [x, y] = SPOTS[round];
+  ornsG.appendChild(el("circle", { cx: x, cy: y, r: 11, fill: COLORS[round], class: "orn" }));
+  round++;
+  countEl.textContent = "Ornaments: " + round + " of 10";
+  if (round === 10) {
+    treeBox.classList.add("lit");
+    giftsEl.innerHTML = "";
+    promptEl.textContent = "Merry Christmas!";
+    setMsg("The tree is lit! All 10 ornaments are on.", "good");
+    againEl.style.display = "inline-block";
+    return;
+  }
+  setMsg("Yes! An ornament goes on the tree.", "good");
+  setTimeout(nextQuestion, 700);
+}
+
+function setMode(m) {
+  mode = m;
+  mTen.setAttribute("aria-pressed", String(m === "ten"));
+  mDbl.setAttribute("aria-pressed", String(m === "dbl"));
+  start();
+}
+mTen.addEventListener("click", () => setMode("ten"));
+mDbl.addEventListener("click", () => setMode("dbl"));
+againEl.addEventListener("click", start);
+start();
+</script>
+</body>
+</html>
