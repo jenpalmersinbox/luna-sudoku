@@ -1,0 +1,186 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Ways to Represent Numbers</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Patrick+Hand&family=Nunito:wght@600;700;800&display=swap">
+<style>
+/* Layout: place value chart (H T O with steppers) on top, then the poster's four quadrants in a 2x2 grid separated by a brown cross. Each quadrant can be hidden so Luna's paper work stays the answer. */
+:root{
+  --bg:#f6f4ee; --panel:#ffffff; --fg:#2a2540; --muted:#6a6580;
+  --line:#8a5a2b; --pink:#d4456f; --green:#1d7a52; --ink:#4b2fa0; --accent:#e0a21f; --accent-fg:#2a2540;
+  --h:#2f7fb8; --t:#2e9a6a; --o:#c2573a;
+  --font-display:"Patrick Hand","Comic Sans MS",system-ui,sans-serif;
+  --font-body:"Nunito","Trebuchet MS",system-ui,sans-serif;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:#17152a; --panel:#221f3a; --fg:#f1eefc; --muted:#a9a3c8;
+  --line:#c58a4e; --pink:#ff7aa2; --green:#58d19b; --ink:#b9a6ff; --accent:#f0b840; --accent-fg:#17152a;
+  --h:#5aa9de; --t:#55c28f; --o:#e0805f; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#17152a; --panel:#221f3a; --fg:#f1eefc; --muted:#a9a3c8;
+  --line:#c58a4e; --pink:#ff7aa2; --green:#58d19b; --ink:#b9a6ff; --accent:#f0b840; --accent-fg:#17152a;
+  --h:#5aa9de; --t:#55c28f; --o:#e0805f; color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font-family:var(--font-body);font-size:16px;
+  padding-block:20px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:860px;margin:0 auto;display:flex;flex-direction:column;gap:18px}
+h1{font-family:var(--font-display);font-weight:400;font-size:clamp(30px,6vw,46px);color:var(--green);margin:0;text-align:center;text-wrap:balance}
+.sub{margin:0;text-align:center;color:var(--muted);font-weight:700}
+
+.chart{align-self:center;background:var(--panel);border:4px solid var(--line);border-radius:10px;padding:12px 16px 14px;display:flex;flex-direction:column;gap:8px;align-items:center}
+.chart h2{margin:0;font-family:var(--font-display);font-weight:400;font-size:22px;color:var(--muted)}
+.cols{display:flex;gap:clamp(8px,3vw,22px)}
+.col{display:flex;flex-direction:column;align-items:center;gap:6px;min-width:64px}
+.col .hd{font-family:var(--font-display);font-size:24px;border-bottom:3px solid var(--pink);padding:0 14px;color:var(--pink)}
+.col.h .hd{color:var(--h);border-color:var(--h)} .col.t .hd{color:var(--t);border-color:var(--t)} .col.o .hd{color:var(--o);border-color:var(--o)}
+.digit{font-family:var(--font-display);font-size:clamp(54px,12vw,78px);line-height:1;min-height:1.05em;color:var(--ink);font-variant-numeric:tabular-nums}
+.step{font:inherit;font-weight:800;font-size:22px;width:52px;height:44px;border:0;border-radius:10px;background:var(--accent);color:var(--accent-fg);cursor:pointer}
+.step:active{transform:translateY(2px)}
+button:focus-visible{outline:3px solid var(--pink);outline-offset:2px}
+.tools{display:flex;flex-wrap:wrap;justify-content:center;gap:10px}
+.tool{font:inherit;font-weight:800;border:2px solid var(--line);background:transparent;color:var(--fg);border-radius:999px;padding:8px 18px;min-height:44px;cursor:pointer}
+.tool[aria-pressed="true"]{background:var(--line);color:var(--bg)}
+
+.grid{display:grid;grid-template-columns:1fr 1fr;position:relative}
+.grid::before{content:"";position:absolute;left:50%;top:0;bottom:0;width:5px;margin-left:-2.5px;background:var(--line);border-radius:3px}
+.grid::after{content:"";position:absolute;top:50%;left:0;right:0;height:5px;margin-top:-2.5px;background:var(--line);border-radius:3px}
+.quad{padding:22px clamp(12px,3vw,28px);min-height:210px;display:flex;flex-direction:column;gap:12px;min-width:0}
+.quad h3{margin:0;font-family:var(--font-display);font-weight:400;font-size:clamp(24px,4.4vw,32px);color:var(--pink)}
+.quad .body{flex:1;display:flex;align-items:center;justify-content:center;font-family:var(--font-display);font-size:clamp(30px,6vw,46px);color:var(--ink);text-align:center;text-wrap:balance;line-height:1.15;min-width:0}
+.quad .body.small{font-size:clamp(26px,5vw,38px)}
+.quad.hidden .body{color:transparent;position:relative}
+.quad.hidden .body *{visibility:hidden}
+.quad.hidden .body::after{content:"Hidden. Build it on paper first.";position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-family:var(--font-body);font-size:15px;font-weight:700;color:var(--muted);text-align:center;padding:0 10px}
+.qtog{align-self:flex-start;font:inherit;font-weight:700;font-size:14px;border:2px solid var(--line);background:transparent;color:var(--muted);border-radius:999px;padding:4px 14px;min-height:36px;cursor:pointer}
+.qhead{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px}
+
+.model{display:flex;align-items:flex-end;justify-content:center;gap:clamp(10px,3vw,24px);flex-wrap:wrap}
+.grp{display:flex;flex-direction:column;gap:6px;align-items:center}
+.flats{display:flex;flex-direction:column;gap:6px;align-items:center}
+.flat{width:clamp(30px,6vw,40px);height:clamp(30px,6vw,40px);border:3px solid var(--h);border-radius:3px;background:
+  linear-gradient(var(--h) 1px,transparent 1px) 0 0/25% 25%,linear-gradient(90deg,var(--h) 1px,transparent 1px) 0 0/25% 25%}
+.rods{display:flex;gap:6px;align-items:flex-end}
+.rod{width:7px;height:clamp(58px,11vw,80px);border:2px solid var(--t);border-radius:2px;background:linear-gradient(var(--t) 1px,transparent 1px) 0 0/100% 10%}
+.units{display:flex;flex-direction:column;gap:6px;align-items:center}
+.unit{width:11px;height:11px;border:2px solid var(--o);border-radius:2px;background:var(--o)}
+.empty{font-family:var(--font-body);font-size:15px;font-weight:700;color:var(--muted)}
+.how{margin:0;color:var(--muted);font-size:15px;text-align:center;text-wrap:balance}
+@media (max-width:560px){
+  .grid{grid-template-columns:1fr}
+  .grid::before{display:none}
+  .grid::after{display:none}
+  .quad{border-top:5px solid var(--line)}
+}
+</style>
+</head>
+<body>
+
+<main class="wrap">
+  <h1>Ways to Represent Numbers</h1>
+  <p class="sub">Luna builds it on paper. Tell her what to tap, or tap it here to check.</p>
+
+  <section class="chart" aria-label="Place value chart">
+    <h2>Place Value Chart</h2>
+    <div class="cols">
+      <div class="col h"><button class="step" id="h+" aria-label="Hundreds up">+</button><div class="digit" id="dh"></div><div class="hd">H</div><button class="step" id="h-" aria-label="Hundreds down">&minus;</button></div>
+      <div class="col t"><button class="step" id="t+" aria-label="Tens up">+</button><div class="digit" id="dt"></div><div class="hd">T</div><button class="step" id="t-" aria-label="Tens down">&minus;</button></div>
+      <div class="col o"><button class="step" id="o+" aria-label="Ones up">+</button><div class="digit" id="do"></div><div class="hd">O</div><button class="step" id="o-" aria-label="Ones down">&minus;</button></div>
+    </div>
+    <div class="tools" role="group" aria-label="Show or hide a form">
+      <button class="tool form" type="button" data-q="0" aria-pressed="true">Standard Form</button>
+      <button class="tool form" type="button" data-q="1" aria-pressed="true">Expanded Form</button>
+      <button class="tool form" type="button" data-q="2" aria-pressed="true">Word Form</button>
+      <button class="tool form" type="button" data-q="3" aria-pressed="true">Model Form</button>
+    </div>
+    <p class="how">Tap a form to show or hide it. Reveal them in any order.</p>
+    <div class="tools">
+      <button class="tool" id="roll" type="button">Random number</button>
+      <button class="tool" id="hideAll" type="button">Hide all four</button>
+      <button class="tool" id="showAll" type="button">Show all four</button>
+    </div>
+  </section>
+
+  <section class="grid" aria-label="Four ways to show the number">
+    <div class="quad" id="q0">
+      <div class="qhead"><h3>Standard Form</h3></div>
+      <div class="body" id="standard"></div>
+    </div>
+    <div class="quad" id="q1">
+      <div class="qhead"><h3>Expanded Form</h3></div>
+      <div class="body small" id="expanded"></div>
+    </div>
+    <div class="quad" id="q2">
+      <div class="qhead"><h3>Word Form</h3></div>
+      <div class="body small" id="words"></div>
+    </div>
+    <div class="quad" id="q3">
+      <div class="qhead"><h3>Model Form</h3></div>
+      <div class="body" id="model"></div>
+    </div>
+  </section>
+  <p class="how">Model key: a square is 100, a line is 10, a dot is 1.</p>
+</main>
+
+<script>
+(function(){
+  var v=[3,6,1];
+  var ONES=['zero','one','two','three','four','five','six','seven','eight','nine','ten','eleven','twelve','thirteen','fourteen','fifteen','sixteen','seventeen','eighteen','nineteen'];
+  var TENS=['','','twenty','thirty','forty','fifty','sixty','seventy','eighty','ninety'];
+  function words(h,t,o){
+    var p=[],r=t*10+o;
+    if(h>0)p.push(ONES[h]+' hundred');
+    if(r>0){p.push(r<20?ONES[r]:TENS[t]+(o?'-'+ONES[o]:''))}
+    return p.length?p.join(' '):'zero';
+  }
+  function expanded(h,t,o){
+    var p=[];
+    if(h)p.push(h*100); if(t)p.push(t*10); if(o)p.push(o);
+    return p.length?p.join(' + '):'0';
+  }
+  function repeat(n,cls){var s='';for(var i=0;i<n;i++)s+='<div class="'+cls+'"></div>';return s}
+  function model(h,t,o){
+    if(!h&&!t&&!o)return '<span class="empty">Nothing to draw. Zero.</span>';
+    var s='<div class="model">';
+    if(h)s+='<div class="flats">'+repeat(h,'flat')+'</div>';
+    if(t)s+='<div class="rods">'+repeat(t,'rod')+'</div>';
+    if(o)s+='<div class="units">'+repeat(o,'unit')+'</div>';
+    return s+'</div>';
+  }
+  function $(id){return document.getElementById(id)}
+  function render(){
+    var h=v[0],t=v[1],o=v[2];
+    $('dh').textContent=h;$('dt').textContent=t;$('do').textContent=o;
+    $('standard').textContent=String(h*100+t*10+o);
+    $('expanded').textContent=expanded(h,t,o);
+    $('words').textContent=words(h,t,o);
+    $('model').innerHTML=model(h,t,o);
+  }
+  function bump(i,d){v[i]=(v[i]+d+10)%10;render()}
+  ['h','t','o'].forEach(function(k,i){
+    $(k+'+').addEventListener('click',function(){bump(i,1)});
+    $(k+'-').addEventListener('click',function(){bump(i,-1)});
+  });
+  $('roll').addEventListener('click',function(){
+    v=[1+Math.floor(Math.random()*9),Math.floor(Math.random()*10),Math.floor(Math.random()*10)];render();
+  });
+  var quads=[0,1,2,3].map(function(i){return $('q'+i)});
+  var formBtns=Array.prototype.slice.call(document.querySelectorAll('.form'));
+  function setHidden(q,hide){
+    q.classList.toggle('hidden',hide);
+    var b=formBtns[quads.indexOf(q)];
+    if(b)b.setAttribute('aria-pressed',String(!hide));
+  }
+  formBtns.forEach(function(b,i){
+    b.addEventListener('click',function(){setHidden(quads[i],!quads[i].classList.contains('hidden'))});
+  });
+  $('hideAll').addEventListener('click',function(){quads.forEach(function(q){setHidden(q,true)})});
+  $('showAll').addEventListener('click',function(){quads.forEach(function(q){setHidden(q,false)})});
+  render();
+  quads.forEach(function(q){setHidden(q,true)});
+})();
+</script>
+
+</body>
+</html>
