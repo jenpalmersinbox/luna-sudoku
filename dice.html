@@ -1,0 +1,125 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Roll the Dice</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@700;800&family=Nunito:wght@600;700&display=swap">
+<style>
+/* Layout: three place-value dice (hundreds, tens, ones) in a row with labels, big Roll button, expanded form underneath. Built to fill a Canva slide embed. */
+:root{
+  --bg:#eef4f6; --panel:#ffffff; --fg:#17323d; --muted:#5b7580;
+  --die:#ffffff; --die-edge:#b9cdd5; --accent:#e8743b; --accent-fg:#ffffff;
+  --h:#2f7fb8; --t:#2e9a6a; --o:#c2573a;
+  --font-display:"Baloo 2","Trebuchet MS",system-ui,sans-serif;
+  --font-body:"Nunito","Trebuchet MS",system-ui,sans-serif;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:#10222a; --panel:#17323d; --fg:#eaf4f7; --muted:#9bb5be;
+  --die:#f6fbfc; --die-edge:#6f929e; --accent:#f08a55; --accent-fg:#10222a;
+  --h:#5aa9de; --t:#55c28f; --o:#e0805f; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#10222a; --panel:#17323d; --fg:#eaf4f7; --muted:#9bb5be;
+  --die:#f6fbfc; --die-edge:#6f929e; --accent:#f08a55; --accent-fg:#10222a;
+  --h:#5aa9de; --t:#55c28f; --o:#e0805f; color-scheme:dark}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--fg);font-family:var(--font-body);
+  padding-block:12px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+.stage{min-height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:clamp(10px,2.5vh,24px)}
+.dice{display:flex;justify-content:center;gap:clamp(12px,4vw,44px)}
+.slot{--s:clamp(70px,19vmin,190px);--b:clamp(44px,8.5vmin,90px);display:flex;flex-direction:column;align-items:center;gap:8px;min-width:0}
+.blocks{display:flex;flex-wrap:wrap;justify-content:center;align-items:flex-end;gap:calc(var(--b)*.1);width:calc(var(--s)*1.3);min-height:calc(var(--b)*.2)}
+.flat{width:var(--b);height:var(--b);border:2px solid var(--c);border-radius:3px;background:
+  linear-gradient(var(--c) 1px,transparent 1px) 0 0/10% 10%,linear-gradient(90deg,var(--c) 1px,transparent 1px) 0 0/10% 10%,var(--die);box-sizing:border-box}
+.rod{width:calc(var(--b)*.14);height:var(--b);border:2px solid var(--c);border-radius:2px;background:linear-gradient(var(--c) 1px,transparent 1px) 0 0/100% 10%,var(--die);box-sizing:border-box}
+.unit{width:calc(var(--b)*.14);height:calc(var(--b)*.14);border:2px solid var(--c);border-radius:2px;background:var(--die);box-sizing:border-box}
+.slot.h .blocks{--c:var(--h)} .slot.t .blocks{--c:var(--t)} .slot.o .blocks{--c:var(--o)}
+.words{font-family:var(--font-display);font-weight:700;font-size:clamp(18px,4vmin,38px);text-align:center;min-height:1.3em;text-wrap:balance}
+.label{font-family:var(--font-display);font-weight:800;font-size:clamp(16px,3.4vmin,30px);letter-spacing:.04em;text-transform:uppercase}
+.slot.h .label{color:var(--h)} .slot.t .label{color:var(--t)} .slot.o .label{color:var(--o)}
+.die{width:var(--s);height:var(--s);background:var(--die);border:4px solid var(--c);
+  border-radius:calc(var(--s)*.18);display:grid;place-items:center;cursor:pointer;
+  font-family:var(--font-display);font-weight:800;font-size:calc(var(--s)*.68);line-height:1;color:var(--c);
+  box-shadow:0 calc(var(--s)*.05) 0 var(--c);font-variant-numeric:tabular-nums}
+.slot.h .die{--c:var(--h)} .slot.t .die{--c:var(--t)} .slot.o .die{--c:var(--o)}
+.die:focus-visible,.btn:focus-visible,.opt input:focus-visible{outline:3px solid var(--accent);outline-offset:3px}
+.die.rolling{animation:tumble .6s ease-in-out}
+@keyframes tumble{0%{transform:rotate(0) translateY(0)}25%{transform:rotate(-14deg) translateY(-14px)}60%{transform:rotate(12deg) translateY(-6px)}100%{transform:rotate(0) translateY(0)}}
+.number{font-family:var(--font-display);font-weight:800;font-size:clamp(28px,7vmin,64px);line-height:1;font-variant-numeric:tabular-nums}
+.expanded{font-size:clamp(16px,3.4vmin,30px);font-weight:700;color:var(--muted);min-height:1.4em;font-variant-numeric:tabular-nums;text-align:center}
+.controls{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:12px 24px}
+.btn{font-family:var(--font-display);font-weight:800;font-size:clamp(20px,4vmin,34px);background:var(--accent);color:var(--accent-fg);
+  border:0;border-radius:999px;padding:.4em 1.6em;cursor:pointer;box-shadow:0 4px 0 rgba(0,0,0,.25)}
+.btn:active{transform:translateY(3px);box-shadow:0 1px 0 rgba(0,0,0,.25)}
+.opt{display:flex;align-items:center;gap:8px;font-weight:700;color:var(--muted);font-size:clamp(14px,2.6vmin,22px);cursor:pointer}
+.opt input{width:1.2em;height:1.2em;accent-color:var(--accent)}
+@media (prefers-reduced-motion:reduce){.die.rolling{animation:none}}
+</style>
+</head>
+<body>
+<main class="stage">
+  <div class="dice" aria-live="polite">
+    <div class="slot h"><div class="label">Hundreds</div><div class="die" id="d0" role="button" tabindex="0" aria-label="Hundreds die, tap to roll"></div><div class="blocks" id="b0"></div></div>
+    <div class="slot t"><div class="label">Tens</div><div class="die" id="d1" role="button" tabindex="0" aria-label="Tens die, tap to roll"></div><div class="blocks" id="b1"></div></div>
+    <div class="slot o"><div class="label">Ones</div><div class="die" id="d2" role="button" tabindex="0" aria-label="Ones die, tap to roll"></div><div class="blocks" id="b2"></div></div>
+  </div>
+  <div class="number" id="number"></div>
+  <div class="expanded" id="expanded"></div>
+  <div class="words" id="words"></div>
+  <div class="controls">
+    <button class="btn" id="roll" type="button">Roll</button>
+    <label class="opt"><input type="checkbox" id="showNum" checked> Show the number</label>
+    <label class="opt"><input type="checkbox" id="showExp"> Show expanded form</label>
+    <label class="opt"><input type="checkbox" id="showBlocks"> Show place value blocks</label>
+    <label class="opt"><input type="checkbox" id="showWords"> Show word form</label>
+  </div>
+</main>
+
+<script>
+(function(){
+  var dice=[0,1,2].map(function(i){return document.getElementById('d'+i)});
+  var numEl=document.getElementById('number'),expEl=document.getElementById('expanded');
+  var showNum=document.getElementById('showNum'),showExp=document.getElementById('showExp');
+  var vals=[0,0,0];
+  var showBlocks=document.getElementById('showBlocks'),showWords=document.getElementById('showWords'),wordsEl=document.getElementById('words');
+  var ONES=['zero','one','two','three','four','five','six','seven','eight','nine','ten','eleven','twelve','thirteen','fourteen','fifteen','sixteen','seventeen','eighteen','nineteen'];
+  var TENS=['','','twenty','thirty','forty','fifty','sixty','seventy','eighty','ninety'];
+  function wordForm(h,t,o){
+    var p=[ONES[h]+' hundred'],r=t*10+o;
+    if(r>0){if(r<20)p.push(ONES[r]);else p.push(TENS[t]+(o?'-'+ONES[o]:''))}
+    return p.join(' ');
+  }
+  function drawBlocks(el,count,cls){
+    el.innerHTML='';
+    for(var i=0;i<count;i++){var s=document.createElement('div');s.className=cls;el.appendChild(s)}
+  }
+  function render(){
+    var n=vals[0]*100+vals[1]*10+vals[2];
+    numEl.textContent=showNum.checked?String(n):'';
+    expEl.textContent=showExp.checked?(vals[0]*100)+' + '+(vals[1]*10)+' + '+vals[2]:'';
+    wordsEl.textContent=showWords.checked?wordForm(vals[0],vals[1],vals[2]):'';
+    var on=showBlocks.checked;
+    drawBlocks(document.getElementById('b0'),on?vals[0]:0,'flat');
+    drawBlocks(document.getElementById('b1'),on?vals[1]:0,'rod');
+    drawBlocks(document.getElementById('b2'),on?vals[2]:0,'unit');
+  }
+  function roll(){
+    vals=[1+Math.floor(Math.random()*9),Math.floor(Math.random()*10),Math.floor(Math.random()*10)];
+    dice.forEach(function(d,i){
+      d.textContent=vals[i];
+      d.classList.remove('rolling');void d.offsetWidth;d.classList.add('rolling');
+    });
+    render();
+  }
+  dice.forEach(function(d){
+    d.addEventListener('click',roll);
+    d.addEventListener('keydown',function(e){if(e.key==='Enter'||e.key===' '){e.preventDefault();roll()}});
+  });
+  document.getElementById('roll').addEventListener('click',roll);
+  [showNum,showExp,showBlocks,showWords].forEach(function(c){c.addEventListener('change',render)});
+  roll();
+})();
+</script>
+</body>
+</html>
