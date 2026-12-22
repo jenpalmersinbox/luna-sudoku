@@ -1,0 +1,233 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Color by facts</title>
+<meta name="claude:search" content="A coloring page of an axolotl in a Christmas hat. Each part of the picture has a math fact on it; the student answers the fact to unlock that part, then colors it with a chosen crayon color. Progress is remembered and the finished picture can be saved as a PNG. The facts can be edited. Also called color by number or color by facts.">
+<style>
+:root{
+  /* layout: one column, picture first, crayons above it, teacher tools folded away below */
+  --bg:#f4f8fb; --ink:#1b2a3a; --muted:#51647a; --card:#ffffff; --line:#cfdbe6; --accent:#0b7a6b; --accent-ink:#ffffff; --bad:#b3261e;
+  --display:"Fredoka","Trebuchet MS",system-ui,sans-serif; --body:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  color-scheme:light;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0f1b26;--ink:#e8f0f7;--muted:#9db0c4;--card:#18283a;--line:#2e4358;--accent:#3cc4ae;--accent-ink:#06211c;--bad:#ff8a80;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#0f1b26;--ink:#e8f0f7;--muted:#9db0c4;--card:#18283a;--line:#2e4358;--accent:#3cc4ae;--accent-ink:#06211c;--bad:#ff8a80;color-scheme:dark}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font-family:var(--body);line-height:1.45;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+</style>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600&display=swap">
+</head>
+<body>
+<style>
+main{max-width:860px;margin:0 auto;padding-block:20px 40px;display:flex;flex-direction:column;gap:16px}
+h1{font-family:var(--display);font-size:clamp(28px,5vw,40px);margin:0;text-wrap:balance}
+.lead{margin:4px 0 0;color:var(--muted);max-width:60ch}
+.bar{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between}
+.progress{font-family:var(--display);font-size:20px}
+.progress b{color:var(--accent)}
+.palette{display:flex;flex-wrap:wrap;gap:10px;margin:0;padding:0;list-style:none}
+.palette button{width:58px;height:58px;border-radius:50%;border:3px solid var(--line);cursor:pointer;padding:0;font:600 24px var(--display);color:#111;text-shadow:0 0 3px #fff,0 0 3px #fff}
+.palette button[aria-pressed="true"]{border-color:var(--ink);box-shadow:0 0 0 3px var(--accent)}
+.palette button:focus-visible,.btn:focus-visible,summary:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.sheet{background:#fff;border:2px solid var(--line);border-radius:16px;padding:8px;min-width:0}
+svg{display:block;width:100%;height:auto;max-height:78vh}
+.region{cursor:pointer;stroke:#111;stroke-width:3;stroke-linejoin:round}
+.region:hover{filter:brightness(.96)}
+.region.done{cursor:pointer}
+.lbl{font:600 15px var(--display);fill:#111;text-anchor:middle;dominant-baseline:central;pointer-events:none;paint-order:stroke;stroke:#fff;stroke-width:4px;stroke-linejoin:round}
+.btn{font:600 16px var(--display);padding:10px 18px;border-radius:12px;border:2px solid var(--accent);background:var(--accent);color:var(--accent-ink);cursor:pointer}
+.btn.ghost{background:transparent;color:var(--ink);border-color:var(--line)}
+.row{display:flex;flex-wrap:wrap;gap:10px}
+details{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 14px}
+summary{cursor:pointer;font-weight:600}
+textarea{width:100%;box-sizing:border-box;min-height:180px;margin:10px 0;font:16px/1.5 ui-monospace,Menlo,Consolas,monospace;padding:10px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--ink)}
+.hint{color:var(--muted);font-size:14px;margin:6px 0}
+.msg{min-height:1.5em;margin:0;color:var(--ink);font-weight:600}
+@keyframes shake{25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
+</style>
+<main>
+  <header>
+    <h1>Color by facts</h1>
+    <p class="lead">Every answer has its own color in the key. Solve the fact on a part, find the answer in the key, pick that crayon, then tap the part to color it.</p>
+  </header>
+  <div class="bar">
+    <p class="progress" id="progress" aria-live="polite"></p>
+    <div class="row">
+      <button class="btn ghost" id="save" type="button" hidden>Save picture</button>
+    </div>
+  </div>
+  <ul class="palette" id="palette" aria-label="Answer key: each answer has a crayon color"></ul>
+  <p class="msg" id="msg" aria-live="polite"></p>
+  <div class="sheet"><svg id="art" viewBox="0 0 640 520" role="img" aria-label="An axolotl wearing a Christmas hat, split into parts to color"></svg></div>
+  <details>
+    <summary>Choose the facts (for the tutor)</summary>
+    <p class="hint">One fact per line, like <code>14 - 6</code> or <code>7 + 5</code>. Part 1 gets line 1, and so on. Each different answer gets its own color in the key (up to 12 different answers). Parts with no fact can be any color. Changing the facts clears the coloring.</p>
+    <textarea id="facts" spellcheck="false" aria-label="Facts, one per line"></textarea>
+    <div class="row">
+      <button class="btn" id="apply" type="button">Use these facts</button>
+      <button class="btn ghost" id="shuffle" type="button">Shuffle which part gets which fact</button>
+      <button class="btn ghost" id="reset" type="button">Clear the coloring</button>
+    </div>
+  </details>
+</main>
+<script>
+(function(){
+var NS="http://www.w3.org/2000/svg";
+var COLORS=[["Red","#e53935"],["Orange","#fb8c00"],["Yellow","#fdd835"],["Green","#43a047"],["Teal","#00897b"],["Blue","#1e88e5"],["Purple","#8e24aa"],["Pink","#f48fb1"],["Brown","#8d5a3b"],["Sky","#b3e5fc"],["Peach","#ffcc80"],["White","#ffffff"]];
+var DEFAULT_FACTS=["15 - 6","15 - 7","12 - 5","16 - 8","14 - 6","14 - 5","13 - 7","13 - 6","15 - 9","12 - 6","14 - 9","12 - 8","16 - 9","17 - 8","17 - 9","11 - 6","11 - 7","11 - 8","13 - 5","3 + 12"];
+/* leaf-shaped gill from base (bx,by) out to tip (tx,ty), w = fullness */
+function leaf(bx,by,tx,ty,w){
+  var dx=tx-bx,dy=ty-by,L=Math.sqrt(dx*dx+dy*dy),nx=-dy/L,ny=dx/L;
+  function P(t,k){return Math.round(bx+dx*t+nx*w*k)+" "+Math.round(by+dy*t+ny*w*k)}
+  return "M"+bx+" "+by+" C"+P(.2,1.1)+" "+P(.85,1)+" "+tx+" "+ty+" C"+P(.85,-1)+" "+P(.2,-1.1)+" "+bx+" "+by+"Z";
+}
+/* order = drawing order = which fact each part gets: sky, tail, gills, body, belly, hands, feet, head, cheeks, hat */
+var PARTS=[
+ {n:"Snow sky",e:"rect",a:{x:0,y:0,width:640,height:520,rx:10},l:[64,52]},
+ {n:"Tail",e:"path",a:{d:"M425 410 C490 360 570 372 600 440 C560 432 520 452 470 462 C445 462 425 440 425 410Z"},l:[520,425]},
+ {n:"Left gill top",e:"path",a:{d:leaf(205,165,95,70,34)},l:[150,118]},
+ {n:"Left gill middle",e:"path",a:{d:leaf(196,205,50,195,34)},l:[120,200]},
+ {n:"Left gill bottom",e:"path",a:{d:leaf(204,245,85,310,34)},l:[145,278]},
+ {n:"Right gill top",e:"path",a:{d:leaf(435,165,545,70,34)},l:[490,118]},
+ {n:"Right gill middle",e:"path",a:{d:leaf(444,205,590,195,34)},l:[520,200]},
+ {n:"Right gill bottom",e:"path",a:{d:leaf(436,245,555,310,34)},l:[495,278]},
+ {n:"Body",e:"path",a:{d:"M198 370 C198 290 250 262 320 262 C390 262 442 290 442 370 C442 445 392 488 320 488 C248 488 198 445 198 370Z"},l:[320,343]},
+ {n:"Belly",e:"ellipse",a:{cx:320,cy:418,rx:62,ry:50},l:[320,418]},
+ {n:"Left hand",e:"ellipse",a:{cx:196,cy:438,rx:30,ry:22,transform:"rotate(-20 196 438)"},l:[196,438]},
+ {n:"Right hand",e:"ellipse",a:{cx:444,cy:438,rx:30,ry:22,transform:"rotate(20 444 438)"},l:[444,438]},
+ {n:"Left foot",e:"ellipse",a:{cx:258,cy:490,rx:40,ry:18},l:[258,491]},
+ {n:"Right foot",e:"ellipse",a:{cx:382,cy:490,rx:40,ry:18},l:[382,491]},
+ {n:"Head",e:"path",a:{d:"M170 215 C170 130 240 108 320 108 C400 108 470 130 470 215 C470 282 400 322 320 322 C240 322 170 282 170 215Z"},l:[320,304]},
+ {n:"Left cheek",e:"circle",a:{cx:232,cy:262,r:27},l:[232,263]},
+ {n:"Right cheek",e:"circle",a:{cx:408,cy:262,r:27},l:[408,263]},
+ {n:"Hat",e:"path",a:{d:"M224 152 C228 92 272 48 326 44 C380 48 420 92 424 152Z"},l:[324,104]},
+ {n:"Hat brim",e:"rect",a:{x:204,y:136,width:240,height:38,rx:19,transform:"rotate(-3 324 155)"},l:[324,155]},
+ {n:"Pom-pom",e:"circle",a:{cx:324,cy:30,r:27},l:[324,31]}
+];
+var svg=document.getElementById("art"),paletteEl=document.getElementById("palette");
+var state={facts:DEFAULT_FACTS.slice(),order:null,colors:{},current:null};
+var els=[],lbls=[],current=null;
+
+function shuffleOrder(){var o=PARTS.map(function(_,i){return i});for(var i=o.length-1;i>0;i--){var j=Math.floor(Math.random()*(i+1));var t=o[i];o[i]=o[j];o[j]=t}return o}
+function factFor(partIndex){ if(!state.order)return state.facts[partIndex]; var k=state.order.indexOf(partIndex); return state.facts[k] }
+function parse(f){var m=/^\s*(\d+)\s*([+\-−–x×*])\s*(\d+)\s*$/.exec(f||"");if(!m)return null;var a=+m[1],b=+m[3],op=m[2];var r;if(op==="+")r=a+b;else if(op==="x"||op==="×"||op==="*")r=a*b;else r=a-b;return {a:a,b:b,op:op,ans:r,text:a+" "+(op==="+"?"+":(op==="x"||op==="×"||op==="*")?"×":"−")+" "+b}}
+function make(tag,attrs){var e=document.createElementNS(NS,tag);for(var k in attrs)e.setAttribute(k,attrs[k]);return e}
+
+function build(){
+  svg.textContent="";els=[];lbls=[];
+  PARTS.forEach(function(p,i){
+    var a=Object.assign({},p.a);a.class="region";a.tabindex="0";a.role="button";
+    var el=make(p.e,a);
+    el.addEventListener("click",function(){open(i)});
+    el.addEventListener("keydown",function(ev){if(ev.key==="Enter"||ev.key===" "){ev.preventDefault();open(i)}});
+    svg.appendChild(el);els.push(el);
+  });
+  /* face drawn above the parts, ignores clicks */
+  var face=make("g",{"pointer-events":"none"});
+  [[268,214],[372,214]].forEach(function(c){face.appendChild(make("circle",{cx:c[0],cy:c[1],r:17,fill:"#111"}));face.appendChild(make("circle",{cx:c[0]+6,cy:c[1]-6,r:6,fill:"#fff"}));face.appendChild(make("circle",{cx:c[0]-5,cy:c[1]+6,r:3,fill:"#fff"}))});
+  face.appendChild(make("path",{d:"M282 258 Q320 292 358 258",fill:"none",stroke:"#111","stroke-width":5,"stroke-linecap":"round"}));
+  [[305,240],[335,240]].forEach(function(c){face.appendChild(make("circle",{cx:c[0],cy:c[1],r:2.5,fill:"#111"}))});
+  svg.appendChild(face);
+  PARTS.forEach(function(p,i){
+    var t=make("text",{class:"lbl",x:p.l[0],y:p.l[1]});
+    svg.appendChild(t);lbls.push(t);
+  });
+  paint();
+}
+function paint(){
+  var done=0,total=0;
+  PARTS.forEach(function(p,i){
+    var f=parse(factFor(i)),c=state.colors[i];
+    els[i].style.fill=c||"#fff";
+    els[i].classList.toggle("done",!!c);
+    els[i].setAttribute("aria-label",p.n+(f?(c?", colored":", fact "+f.text):", free to color"));
+    lbls[i].textContent=c?"":(f?f.text:"");
+    if(f){total++;if(c)done++}
+  });
+  var left=PARTS.filter(function(p,i){return !state.colors[i]}).length;
+  document.getElementById("progress").innerHTML="<b>"+(PARTS.length-left)+"</b> of "+PARTS.length+" parts colored";
+  persist();
+}
+function persist(){
+  try{localStorage.setItem("colorByFacts",JSON.stringify(state))}catch(e){}
+  try{window.claude&&window.claude.hot&&window.claude.hot.snapshot&&window.claude.hot.snapshot(function(){return JSON.parse(JSON.stringify(state))})}catch(e){}
+}
+
+/* answer key: each different answer gets its own crayon color */
+var msg=document.getElementById("msg");
+function say(t){msg.textContent=t||""}
+function keyColors(){
+  var seen={},list=[];
+  state.facts.slice(0,PARTS.length).forEach(function(t){var f=parse(t);if(f&&!seen[f.ans]){seen[f.ans]=1;list.push(f.ans)}});
+  list.sort(function(a,b){return a-b});
+  return list.map(function(ans,i){return {ans:ans,color:COLORS[i%COLORS.length][1],name:COLORS[i%COLORS.length][0]}});
+}
+function needFor(i){var f=parse(factFor(i));if(!f)return null;var k=keyColors().filter(function(c){return c.ans===f.ans})[0];return k?k.color:null}
+function buildPalette(){
+  paletteEl.textContent="";
+  var key=keyColors();
+  if(state.current&&!key.some(function(c){return c.color===state.current}))state.current=null;
+  key.forEach(function(c){
+    var li=document.createElement("li"),b=document.createElement("button");
+    b.type="button";b.style.background=c.color;b.textContent=c.ans;b.title=c.name;
+    b.setAttribute("aria-label","Answer "+c.ans+", "+c.name+" crayon");
+    b.setAttribute("aria-pressed",String(state.current===c.color));
+    b.addEventListener("click",function(){state.current=c.color;say("");buildPalette();persist()});
+    li.appendChild(b);paletteEl.appendChild(li);
+  });
+}
+function open(i){
+  if(!state.current){say("Pick a crayon from the key first.");return}
+  var f=parse(factFor(i)),need=needFor(i);
+  if(need&&state.current!==need){say("Not quite. Solve "+f.text+", then find its answer in the key.");return}
+  state.colors[i]=state.current;say("");paint();
+}
+
+/* tutor tools */
+var factsBox=document.getElementById("facts");
+document.getElementById("apply").addEventListener("click",function(){
+  var lines=factsBox.value.split("\n").map(function(s){return s.trim()}).filter(Boolean);
+  state.facts=lines;state.colors={};state.order=null;buildPalette();paint();
+});
+document.getElementById("shuffle").addEventListener("click",function(){state.order=shuffleOrder();state.colors={};paint()});
+document.getElementById("reset").addEventListener("click",function(){state.colors={};paint()});
+
+/* save picture as PNG */
+var saveBtn=document.getElementById("save");
+function savePng(){
+  var clone=svg.cloneNode(true);clone.setAttribute("xmlns",NS);
+  var els2=clone.querySelectorAll(".region");els2.forEach(function(e){e.setAttribute("stroke","#111");e.setAttribute("stroke-width","3");e.setAttribute("stroke-linejoin","round");e.setAttribute("fill",e.style.fill||"#fff");e.removeAttribute("class");e.removeAttribute("style")});
+  clone.querySelectorAll(".lbl").forEach(function(t){t.setAttribute("font-family","Trebuchet MS, sans-serif");t.setAttribute("font-weight","700");t.setAttribute("font-size","15");t.setAttribute("text-anchor","middle");t.setAttribute("dominant-baseline","central");t.setAttribute("fill","#111");t.setAttribute("stroke","#fff");t.setAttribute("stroke-width","4");t.setAttribute("paint-order","stroke");t.removeAttribute("class")});
+  var xml=new XMLSerializer().serializeToString(clone);
+  var url="data:image/svg+xml;charset=utf-8,"+encodeURIComponent(xml);
+  var img=new Image();
+  img.onload=function(){
+    var c=document.createElement("canvas");c.width=1280;c.height=1040;var x=c.getContext("2d");x.fillStyle="#fff";x.fillRect(0,0,c.width,c.height);x.drawImage(img,0,0,c.width,c.height);
+    c.toBlob(function(blob){
+      if(!blob)return;
+      var d=new Date(),stamp=(d.getMonth()+1)+"-"+d.getDate()+"-"+String(d.getFullYear()).slice(2),name="axolotl color by facts "+stamp+".png";
+      if(window.__dl){window.__dl.save({filename:name,data:blob}).catch(function(){});return}
+      var u=URL.createObjectURL(blob),l=document.createElement("a");l.href=u;l.download=name;document.body.appendChild(l);l.click();l.remove();setTimeout(function(){URL.revokeObjectURL(u)},4000);
+    },"image/png");
+  };
+  img.src=url;
+}
+saveBtn.addEventListener("click",savePng);
+if(!(window.claude&&window.claude.use))saveBtn.hidden=false;
+if(window.claude&&window.claude.use){window.claude.use("downloads").then(function(d){if(d){window.__dl=d;saveBtn.hidden=false}}).catch(function(){})}
+
+function start(saved){
+  var s=saved&&saved.facts?saved:null;
+  if(!s){try{var raw=localStorage.getItem("colorByFacts");if(raw)s=JSON.parse(raw)}catch(e){}}
+  if(s&&Array.isArray(s.facts)){state.facts=s.facts;state.order=s.order||null;state.colors=s.colors||{};if(s.current)state.current=s.current}
+  factsBox.value=state.facts.join("\n");
+  buildPalette();build();
+}
+if(window.claude&&window.claude.hot&&window.claude.hot.ready)window.claude.hot.ready(start);else start((window.claude&&window.claude.hot&&window.claude.hot.data)||{});
+})();
+</script>
+</body>
+</html>
